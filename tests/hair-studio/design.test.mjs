@@ -5,7 +5,11 @@ import {designHair,finishDesign} from '../../src/hair-studio/design/fit.js'
 import {authorHair} from '../../src/hair-studio/author.js'
 import {authorArchive} from '../../scripts/fit/author-hair.mjs'
 import {readStyle} from '../../src/hair-studio/bake.js'
+import {encodeAsset} from '../../src/hair-studio/import.js'
 import {commands,permission} from '../../src/automation/protocol.js'
+import {mkdtemp,readFile,rm,writeFile} from 'node:fs/promises'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
 
 for(const family of families)test('fit editable '+family,()=>{
   const design={family,fringe:'wispy',tuck:'left',rootLength:23}
@@ -26,6 +30,43 @@ test('fit measured edges independently, preserving root points and explicit path
   assert.deepEqual(fitted.recipe.locks.at(-1),lock)
   assert.deepEqual(fitted.recipe.locks.map(l=>l.points[0]),raw.recipe.locks.map(l=>l.points[0]))
   assert.deepEqual(fitted.front,designHair({...spec,profile:[]}).front)
+})
+test('crop scatter survives design and MCP contracts, custom replacement and archive reopen',async t=>{
+  const generated=designHair({family:'crop'})
+  assert.ok(generated.recipe.locks.some(lock=>lock.scatter>0))
+  assert.deepEqual(designHair({family:'crop'}).recipe,generated.recipe)
+  assert.ok(designSchema.safeParse({family:'crop',locks:generated.recipe.locks}).success)
+  assert.ok(commands.humanoit_design_hair.inputSchema.safeParse({design:{family:'crop',locks:generated.recipe.locks}}).success)
+
+  const custom={name:'Replacement',points:[[18,96,43],[43,64,67],[66,-27,75]],width:12,depth:7,scatter:21.5}
+  const replaced=designHair({family:'crop',locks:[custom]}).recipe
+  assert.deepEqual(replaced.locks.at(-1),custom)
+  assert.equal(replaced.locks.find(lock=>lock.name==='Replacement').scatter,21.5)
+  const applied=authorHair(replaced)
+  const reopened=readStyle(authorArchive(replaced))
+  assert.deepEqual(reopened.groom,applied.groom)
+  assert.deepEqual(reopened.asset,new Uint8Array(encodeAsset(applied.data)))
+  const temp=await mkdtemp(join(tmpdir(),'humanoit-scatter-'))
+  t.after(()=>rm(temp,{recursive:true,force:true}))
+  const archive=join(temp,'scatter.hair')
+  await writeFile(archive,authorArchive(replaced),{flag:'wx'})
+  assert.deepEqual(readStyle(await readFile(archive)).asset,new Uint8Array(encodeAsset(applied.data)))
+
+  assert.equal(designSchema.safeParse({family:'reference',locks:[{...custom,scatter:40}]}).success,true)
+  assert.doesNotThrow(()=>authorHair({version:1,name:'Upper bound',locks:[{...custom,scatter:40}]}))
+
+  for(const scatter of [-.01,40.01,NaN]){
+    const invalid={family:'reference',locks:[{...custom,scatter}]}
+    assert.equal(designSchema.safeParse(invalid).success,false)
+    assert.throws(()=>designHair(invalid))
+    assert.throws(()=>authorHair({version:1,name:'Invalid',locks:[{...custom,scatter}]}),/Lock recipe/)
+  }
+  const response={proposal:crypto.randomUUID(),groups:['Replacement'],
+    front:{before:{meanMm:null,uncovered:0,rows:[]},after:{meanMm:null,uncovered:0,rows:[]}},
+    profile:{before:{meanMm:null,uncovered:0,rows:[]},after:{meanMm:null,uncovered:0,rows:[]}},
+    warnings:[],curls:{changed:0,limited:0},researchOnly:false}
+  assert.equal(commands.humanoit_design_hair.outputSchema.safeParse(response).success,true)
+  assert.equal(commands.humanoit_design_hair.outputSchema.safeParse({...response,scatter:21.5}).success,false)
 })
 test('left ends cannot pull missing right tips across the center',()=>{
   const fit=designHair({family:'bob',ends:[-210,-110],backEnd:-105,front:[[-160,-98,100]]})
@@ -60,6 +101,9 @@ test('MCP advertises executable hair tools, offline help and an agent prompt',as
   const {contents}=await client.readResource({uri:'humanoit://hair'})
   const {messages}=await client.getPrompt({name:'hair'})
   assert.match(messages[0].content.text,/humanoit_inspect.*Allow project files/)
+  const hairDesign=tools.find(tool=>tool.name==='humanoit_design_hair')
+  assert.ok(hairDesign.inputSchema.properties.design.properties.locks.items.properties.scatter)
+  assert.equal(hairDesign.outputSchema.properties.scatter,undefined)
   for(const name of ['humanoit_measure_hair_guides','humanoit_design_hair','humanoit_apply_hair_design','humanoit_fit_hair_groups','humanoit_curl_hair']){
     assert.match(tools.find(tool=>tool.name===name).description,/Allow project files.*humanoit_inspect/)
   }

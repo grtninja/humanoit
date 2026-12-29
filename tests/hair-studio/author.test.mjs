@@ -51,6 +51,16 @@ test('seed changes strand offsets without losing lock assignment',()=>{
   assert.notEqual(a.data.fibers[1],b.data.fibers[1])
 })
 
+test('scatter is deterministic, preserves zero-field legacy output, and rejects out-of-range values',()=>{
+  const lock={name:'Crop lock',points:[[18,96,43],[43,64,67],[66,-27,75]],width:12,depth:7}
+  const build=scatter=>authorHair({version:1,seed:43,name:'Crop',locks:[{...lock,...scatter}]}).data.fibers
+  const legacy=build({}),explicitZero=build({scatter:0}),spread=build({scatter:21.5})
+  assert.deepEqual(explicitZero,legacy)
+  assert.deepEqual(spread,build({scatter:21.5}))
+  assert.notDeepEqual(spread,legacy)
+  for(const scatter of [-.01,40.01,NaN])assert.throws(()=>build({scatter}),/Lock recipe/)
+})
+
 test('reject invalid recipes before producing an archive',()=>{
   for(const change of [{version:2},{name:''},{locks:[]},{seed:2.5},{color:'blue'},{id:'catalog'},
     {locks:[left,left]},{locks:[{...left,mirror:'left'}]},{locks:Array(129).fill(left)}]){
