@@ -1,6 +1,6 @@
 import {digitControls,digitPresets,fingers} from './controls.js'
 import {handFields,sourceHandDetail} from './hand-detail.js'
-import {validateHands} from './hand-presets.js'
+import {captureHands,sameHands,validateHands} from './hand-presets.js'
 
 // Tone palette adapted from TimothyVang's Hand Studio, upstream PR #86.
 // The editor's native character, joints and portable v1 hand identities own the result.
@@ -44,4 +44,15 @@ export function setHandPose(state,side,values,{preset=false}={}){
 export function parseHandStudioFile(text){
   if(new TextEncoder().encode(text).length>65536)throw Error('Choose a hand preset under 64 KB.')
   return validateHands(JSON.parse(text))
+}
+
+// Snapshot the selected hand data, not just the mutably edited project object.
+export function handStudioSnapshot(state,side){
+  return {state,side,identity:JSON.stringify(captureHands(state,side))}
+}
+export function handStudioSnapshotCurrent(snapshot,state,side){
+  return snapshot.state===state&&snapshot.side===side&&snapshot.identity===JSON.stringify(captureHands(state,side))
+}
+export function handStudioPresetApplied(state,preset,side){
+  return sameHands(state,preset,side,{pose:true})
 }

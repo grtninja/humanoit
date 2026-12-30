@@ -1,7 +1,7 @@
 import {fingers} from '../extremities/controls.js'
 import {sourceHandDetail} from '../extremities/hand-detail.js'
 import {applyHands,captureHands} from '../extremities/hand-presets.js'
-import {handTones,toneFields,handPoses,fingerFields,setHandTone,setHandPose,parseHandStudioFile} from '../extremities/hand-studio.js'
+import {handTones,toneFields,handPoses,fingerFields,setHandTone,setHandPose,parseHandStudioFile,handStudioSnapshot,handStudioSnapshotCurrent,handStudioPresetApplied} from '../extremities/hand-studio.js'
 import {button,div,h,info,readFile,download,select} from './ui.js'
 import './hand-studio-dialog.css'
 
@@ -41,16 +41,20 @@ export function openHandStudio(ctx){
       fingerFields(finger).map(c=>control(c,readPose,(s,v)=>setHandPose(s,side,v))))
   }
   async function importPreset(){
-    const state=ctx.s
+    const snapshot=handStudioSnapshot(ctx.s,side)
+    const current=()=>dialog.open&&!ctx.loading&&!ctx.pending&&handStudioSnapshotCurrent(snapshot,ctx.s,side)
     try{
       const file=await readFile('.json,application/json')
-      if(!file||!dialog.open||ctx.s!==state||ctx.loading||ctx.pending)return
+      if(!file||!dialog.open)return
+      if(!current())throw Error('Hand selection or project changed. Choose the preset again.')
       if(file.size>65536)throw Error('Choose a hand preset under 64 KB.')
       const preset=parseHandStudioFile(await file.text())
-      if(!dialog.open||ctx.s!==state||ctx.loading||ctx.pending)return
-      change(s=>applyHands(s,preset,side,{pose:true}))
+      if(!current())throw Error('Hand selection or project changed. Choose the preset again.')
+      change(s=>applyHands(s,preset,snapshot.side,{pose:true}))
+      if(!handStudioPresetApplied(ctx.s,preset,snapshot.side))
+        throw Error('The editor rejected the preset. Check the rig and active constraints.')
       status.textContent='Preset applied to the selected hands.'
-    }catch(error){status.textContent=error.message}
+    }catch(error){if(dialog.open)status.textContent=error.message}
   }
   main.append(info('Edit the character in this workspace. Changes use the editor undo history; saved preset files contain hand settings only.'),
     select('Edit side',[['both','Both hands'],['left','Left hand'],['right','Right hand']],side,v=>{side=v;refresh()}),
