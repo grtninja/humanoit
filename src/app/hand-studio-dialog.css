@@ -1,0 +1,10 @@
+dialog.hand-studio-dialog {
+  margin: auto 1rem auto auto;
+  width: min(390px, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+}
+dialog.hand-studio-dialog::backdrop { background: rgb(0 0 0 / 14%); }
+.hand-studio-dialog .modal-main { display: grid; gap: .8rem; overflow-y: auto; }
+.hand-studio-control { display: grid; grid-template-columns: minmax(0, 1fr) minmax(70px, 1fr) 3.5rem; align-items: center; gap: .4rem; }
+.hand-studio-control input { width: 100%; }
+.hand-studio-control output { text-align: right; }

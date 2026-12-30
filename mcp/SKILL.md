@@ -89,6 +89,18 @@ For stylized proportions, a drawing or a render switch, read `humanoit://styliza
 - Send one small batch to `humanoit_set_controls`. Include each slider's last value as `expected`. A mismatch rejects the whole batch. Re-read and reconsider the edit instead of overwriting a human correction.
 - Repeat the same capture. Check the requested change in all views and check what should have stayed fixed. Use `humanoit_measurements` for physical dimensions. Stop when the goal is met or the next change needs the user's judgment.
 
+## Hand fitting and export review
+
+Use the open character, not a second hand renderer. Assign one specialist to each hand or fit problem and give the paired coordinator exclusive authority over shared editor mutations.
+
+1. Inspect the session; checkpoint the exact project if file access is authorized. Read both sides with humanoit_measure_extremity (area hands, side left and right); values are neutral measurements, not posed collision results.
+2. Discover the exact native finger, nail and hand-surface control IDs with humanoit_list_controls. Use separate expected values for each side. Capture handPair and focused left/right triptychs at matching angles and sizes.
+3. Compare the reference and measured geometry. Make a single bounded batch with humanoit_set_controls; reject stale expected values and re-read after concurrent changes. Do not overwrite the other hand or the wrist to fix a thumbnail. Repeat the same captures and resting measurements.
+4. Inspect neutral, open, grasp and a suitable bent-finger pose using the native controls. Return to the accepted pose before export. Use actual rendered and exported geometry to check seating and deformation; measurements alone do not establish collision clearance.
+5. Checkpoint the approved project, then use humanoit_export with the correct rigged/game preset and a unique output name if project access is authorized. Record exact project, control receipt, pose, capture angles, output file and independent export validation. A successful GLB write alone is not hand-fit acceptance.
+
+The Hand Studio dialog edits the same native state and reads/writes the existing v1 hand preset format. A worker may prepare a candidate independently; the coordinator must compare it against the current project before applying. Keep the exported character and any reference images within their original permission boundaries.
+
 ## Fit facial hair from a photo pair
 
 For a visible beard or mustache, finish the lips first. Fit the latest save using both original views. Use the default per-root fit, inspect `root-review.png` for conflicting coverage and verify `perRootDensity` on the import preview. Recheck the lip and cheek boundaries against both photos before accepting.

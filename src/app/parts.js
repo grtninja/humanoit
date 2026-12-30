@@ -9,6 +9,7 @@ import {liftButtons,footStudies,restPanel} from './foot-identity.js'
 import {footDetailPanel,resetFootSurface,copyFootSurface} from './foot-detail-panel.js'
 import {handDetailPanel,resetHandSurface,copyHandSurface} from './hand-detail-panel.js'
 import {handLibrary} from './hand-library.js'
+import {openHandStudio} from './hand-studio-dialog.js'
 import {clothingPanel,garmentLibrary} from '../clothing/panel.js'
 import {freeMove} from '../posing/ik.js'
 import {supportLocks} from './support-locks.js'
@@ -300,7 +301,7 @@ export function partsPanel(ctx){
   if(area==='Feet')top.append(liftButtons(ctx))
   if(contact&&(ctx.runtime.root?.soles?.motion||ctx.s.engine==='epic'))top.append(footTestsPanel(ctx,footContactSupport(ctx.runtime.root,ctx.s.engine,{motion:true})))
   if(surface)top.append(footStudies(ctx))
-  if(hands)top.append(handLibrary(ctx))
+  if(hands)top.append(button('Open Hand Studio',()=>openHandStudio(ctx),'Hand','secondary fill'),handLibrary(ctx))
   if(pose){
     const list=Object.entries(digitPresets).filter(([,p])=>p.area===area)
     top.append(div('chip-grid',list.map(([id,p])=>{
